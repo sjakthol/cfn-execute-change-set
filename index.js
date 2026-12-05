@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 
-import { pathToFileURL } from "url";
 import { realpathSync } from "fs";
 import readline from "readline";
+import { pathToFileURL } from "url";
 
 import chalk from "chalk";
 

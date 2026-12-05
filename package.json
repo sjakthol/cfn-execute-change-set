@@ -2,45 +2,43 @@
   "name": "cfn-execute-change-set",
   "version": "2.0.0",
   "description": "A tool for reviewing and executing AWS CloudFormation change sets.",
-  "type": "module",
-  "script": "index.js",
+  "keywords": [
+    "aws",
+    "cfn",
+    "cli",
+    "cloudformation",
+    "event"
+  ],
+  "license": "MIT",
+  "author": "Sami Jaktholm <sjakthol@outlook.com>",
+  "repository": "sjakthol/cfn-execute-change-set",
   "bin": {
     "cfn-execute-change-set": "index.js"
-  },
-  "scripts": {
-    "test": "c8 --all mocha",
-    "lint": "eslint && prettier --check .",
-    "format": "prettier --write . && eslint --fix"
   },
   "files": [
     "lib/",
     "index.js"
   ],
-  "keywords": [
-    "aws",
-    "cloudformation",
-    "cfn",
-    "event",
-    "cli"
-  ],
-  "author": "Sami Jaktholm <sjakthol@outlook.com>",
-  "license": "MIT",
-  "repository": "sjakthol/cfn-execute-change-set",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "lint": "oxlint && oxfmt --check",
+    "format": "oxfmt && oxlint --fix"
+  },
   "dependencies": {
     "@aws-sdk/client-cloudformation": "^3.503.1",
     "chalk": "^6.0.0",
     "lodash.groupby": "^4.6.0",
     "ttys": "0.0.3"
   },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "vitest": "^5.1.2"
+  },
   "engines": {
     "node": ">=16"
   },
-  "devDependencies": {
-    "c8": "^12.0.0",
-    "chai": "^6.0.1",
-    "eslint": "^10.0.0",
-    "eslint-config-prettier": "^10.0.1",
-    "mocha": "^12.0.0",
-    "prettier": "^3.2.5"
-  }
+  "script": "index.js"
 }

@@ -1,5 +1,6 @@
 "use strict";
-import { expect } from "chai";
+import { expect, describe, it } from "vitest";
+
 import analysis from "../lib/analysis.js";
 
 describe("analysis module", function () {
@@ -69,7 +70,9 @@ describe("analysis module", function () {
 
     cases.forEach((test) => {
       it(`should handle ${test.desc}`, function () {
-        expect(analysis.generateKeyValueChanges(test.input.prev, test.input.next)).to.deep.equal(test.output);
+        expect(analysis.generateKeyValueChanges(test.input.prev, test.input.next)).to.deep.equal(
+          test.output,
+        );
       });
     });
   });
