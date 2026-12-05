@@ -3,6 +3,7 @@ import crypto from "crypto";
 import fs from "fs";
 import path, { dirname } from "path";
 import { fileURLToPath } from "url";
+
 import {
   CreateChangeSetCommand,
   CreateStackCommand,
@@ -11,6 +12,7 @@ import {
   waitUntilStackCreateComplete,
   waitUntilStackUpdateComplete,
 } from "@aws-sdk/client-cloudformation";
+import { afterAll, beforeEach, describe, it, vi } from "vitest";
 
 import helpers from "../lib/helpers.js";
 
@@ -38,7 +40,9 @@ async function createTestStackAndChangeSet(testcase) {
   const StackName = `cfn-execute-change-set-${testcase}-${RUN_ID}-${crypto.randomBytes(4).toString("hex")}`;
   console.error(`Creating stack ${StackName}`);
 
-  const TemplateBody = fs.readFileSync(path.join(CASE_DIR, testcase, "initial.yaml"), { encoding: "utf-8" });
+  const TemplateBody = fs.readFileSync(path.join(CASE_DIR, testcase, "initial.yaml"), {
+    encoding: "utf-8",
+  });
   const cmd = new CreateStackCommand({
     StackName,
     OnFailure: "DELETE",
@@ -63,10 +67,15 @@ async function createTestStackAndChangeSet(testcase) {
   }
 
   stacks.push(stack.StackId);
-  await waitUntilStackCreateComplete({ client: cfn, ...WAITER_OPTIONS }, { StackName: stack.StackId });
+  await waitUntilStackCreateComplete(
+    { client: cfn, ...WAITER_OPTIONS },
+    { StackName: stack.StackId },
+  );
 
   console.error(`Creating change set for ${StackName}`);
-  const updatedTemplate = fs.readFileSync(path.join(CASE_DIR, testcase, "updated.yaml"), { encoding: "utf-8" });
+  const updatedTemplate = fs.readFileSync(path.join(CASE_DIR, testcase, "updated.yaml"), {
+    encoding: "utf-8",
+  });
   const chgset = await cfn.send(
     new CreateChangeSetCommand({
       ChangeSetName: "integration-test",
@@ -80,7 +89,10 @@ async function createTestStackAndChangeSet(testcase) {
 
 describe("integration test", function () {
   const preDeletePromises = [];
-  after(async () => {
+  beforeEach(async () => {
+    vi.resetModules();
+  });
+  afterAll(async () => {
     await Promise.all(preDeletePromises);
     await Promise.all(
       stacks.map(async (stack) => {
@@ -90,14 +102,14 @@ describe("integration test", function () {
     );
   });
 
-  this.timeout(120000);
+  vi.setConfig({ testTimeout: 120000 });
 
   it("should analyze change set without crashing", async function () {
     const changeSetId = await createTestStackAndChangeSet("01-common-changes");
     if (!changeSetId) {
-      return this.skip();
+      return;
     }
-    const index = await import(`../index.js?version=${Date.now() + Math.random()}`);
+    const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId, true);
   });
@@ -105,24 +117,27 @@ describe("integration test", function () {
   it("should execute a change set correctly", async function () {
     const changeSetId = await createTestStackAndChangeSet("01-common-changes");
     if (!changeSetId) {
-      return this.skip();
+      return;
     }
-    const index = await import(`../index.js?version=${Date.now() + Math.random()}`);
+    const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "y";
     await index.maybeReviewChangeSet(changeSetId);
 
     const chgset = await cfn.send(new DescribeChangeSetCommand({ ChangeSetName: changeSetId }));
     preDeletePromises.push(
-      waitUntilStackUpdateComplete({ client: cfn, ...WAITER_OPTIONS }, { StackName: chgset.StackId }),
+      waitUntilStackUpdateComplete(
+        { client: cfn, ...WAITER_OPTIONS },
+        { StackName: chgset.StackId },
+      ),
     );
   });
 
   it("should skip execution if negative answer is given", async function () {
     const changeSetId = await createTestStackAndChangeSet("01-common-changes");
     if (!changeSetId) {
-      return this.skip();
+      return;
     }
-    const index = await import(`../index.js?version=${Date.now() + Math.random()}`);
+    const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId);
   });
@@ -130,9 +145,9 @@ describe("integration test", function () {
   it("should handle change sets with no changes", async function () {
     const changeSetId = await createTestStackAndChangeSet("02-no-changes");
     if (!changeSetId) {
-      return this.skip();
+      return;
     }
-    const index = await import(`../index.js?version=${Date.now() + Math.random()}`);
+    const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId, true);
   });
@@ -140,9 +155,9 @@ describe("integration test", function () {
   it("should handle change sets with output only changes", async function () {
     const changeSetId = await createTestStackAndChangeSet("03-output-only-changes");
     if (!changeSetId) {
-      return this.skip();
+      return;
     }
-    const index = await import(`../index.js?version=${Date.now() + Math.random()}`);
+    const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId, true);
   });
@@ -150,9 +165,9 @@ describe("integration test", function () {
   it("should handle change sets with metadata only changes", async function () {
     const changeSetId = await createTestStackAndChangeSet("04-metadata-changes");
     if (!changeSetId) {
-      return this.skip();
+      return;
     }
-    const index = await import(`../index.js?version=${Date.now() + Math.random()}`);
+    const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId, true);
   });

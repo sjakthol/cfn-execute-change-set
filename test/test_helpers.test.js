@@ -1,5 +1,5 @@
 "use strict";
-import { expect } from "chai";
+import { expect, describe, it } from "vitest";
 
 import helpers from "../lib/helpers.js";
 
