@@ -18,6 +18,7 @@ import helpers from "../lib/helpers.js";
 
 const RUN_ID = Date.now() + "-" + crypto.randomBytes(4).toString("hex");
 const cfn = helpers.getCloudFormationClient({});
+/** @type {string[]} */
 const stacks = [];
 
 const __filename = fileURLToPath(import.meta.url);
@@ -34,7 +35,7 @@ const WAITER_OPTIONS = { maxWaitTime: 120, minDelay: 1, maxDelay: 1 };
  * * a CloudFormation change set with updated.yaml template of given test case
  *
  * @param {string} testcase - Test case name
- * @return {Promise<string>} Change set ID / ARN of the change set created from updated.yaml template
+ * @return {Promise<string|undefined>} Change set ID / ARN of the change set created from updated.yaml template
  */
 async function createTestStackAndChangeSet(testcase) {
   const StackName = `cfn-execute-change-set-${testcase}-${RUN_ID}-${crypto.randomBytes(4).toString("hex")}`;
@@ -62,7 +63,7 @@ async function createTestStackAndChangeSet(testcase) {
     throw err;
   });
 
-  if (!stack) {
+  if (!stack || !stack.StackId) {
     return;
   }
 
@@ -102,22 +103,22 @@ describe("integration test", function () {
     );
   });
 
-  vi.setConfig({ testTimeout: 120000 });
+  vi.setConfig({ testTimeout: 120000, hookTimeout: 120000 });
 
-  it("should analyze change set without crashing", async function () {
+  it("should analyze change set without crashing", async function (context) {
     const changeSetId = await createTestStackAndChangeSet("01-common-changes");
     if (!changeSetId) {
-      return;
+      return context.skip();
     }
     const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId, true);
   });
 
-  it("should execute a change set correctly", async function () {
+  it("should execute a change set correctly", async function (context) {
     const changeSetId = await createTestStackAndChangeSet("01-common-changes");
     if (!changeSetId) {
-      return;
+      return context.skip();
     }
     const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "y";
@@ -132,40 +133,40 @@ describe("integration test", function () {
     );
   });
 
-  it("should skip execution if negative answer is given", async function () {
+  it("should skip execution if negative answer is given", async function (context) {
     const changeSetId = await createTestStackAndChangeSet("01-common-changes");
     if (!changeSetId) {
-      return;
+      return context.skip();
     }
     const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId);
   });
 
-  it("should handle change sets with no changes", async function () {
+  it("should handle change sets with no changes", async function (context) {
     const changeSetId = await createTestStackAndChangeSet("02-no-changes");
     if (!changeSetId) {
-      return;
+      return context.skip();
     }
     const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId, true);
   });
 
-  it("should handle change sets with output only changes", async function () {
+  it("should handle change sets with output only changes", async function (context) {
     const changeSetId = await createTestStackAndChangeSet("03-output-only-changes");
     if (!changeSetId) {
-      return;
+      return context.skip();
     }
     const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
     await index.maybeReviewChangeSet(changeSetId, true);
   });
 
-  it("should handle change sets with metadata only changes", async function () {
+  it("should handle change sets with metadata only changes", async function (context) {
     const changeSetId = await createTestStackAndChangeSet("04-metadata-changes");
     if (!changeSetId) {
-      return;
+      return context.skip();
     }
     const index = await import(`../index.js`);
     process.env.PROMPT_ANSWER = "N";
